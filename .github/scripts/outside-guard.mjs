@@ -22,6 +22,11 @@ export const GAP_RE = /^L-[a-z0-9]+(-[a-z0-9]+)*$/;
 // Challenge.lean (the sorry-bearing comparator file) is not a module of the package.
 export const GRH_SRC = 'Migrated/lsernau/grh-lean/grh_show_term/src';
 export const GRH_MODULE_RE = /^(?:(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+// The proposed trusted explicit-numerics package (RFC: research/notes, discussion #7470,
+// PR #7469) is built as modules of this package from lean/Numerics (see lean/lakefile.toml).
+// A proof may import them without the gap listing them: they are base modules of this
+// repository, compiled in the base step like ResearchSupport.
+export const NUMERICS_MODULE_RE = /^Numerics(\.[A-Z][A-Za-z0-9_]*)+$/;
 export const MODULE_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)+|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 export const MAX_BYTES = 2 * 1024 * 1024;
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -95,7 +100,7 @@ export function checkImports(bytes, allowed) {
     const m = /^import ([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)[ \t]*$/.exec(l);
     if (!m) break;
     const name = m[1];
-    if (!(name === 'Mathlib' || name.startsWith('Mathlib.') || ok.has(name) || GRH_MODULE_RE.test(name) || (ok.has('ResearchSupport.GRH') && name.startsWith('ResearchSupport.GRHSource.')))) refuse(`line ${i + 1}: import ${name} is not allowed (only Mathlib, the GRH modules and the modules the gap lists)`);
+    if (!(name === 'Mathlib' || name.startsWith('Mathlib.') || ok.has(name) || GRH_MODULE_RE.test(name) || NUMERICS_MODULE_RE.test(name) || (ok.has('ResearchSupport.GRH') && name.startsWith('ResearchSupport.GRHSource.')))) refuse(`line ${i + 1}: import ${name} is not allowed (only Mathlib, the GRH and Numerics modules and the modules the gap lists)`);
     seen.push(name);
   }
   for (; i < lines.length; i += 1) {
@@ -168,8 +173,8 @@ export function checkPlain(text) {
 // them; fleet helpers built on outside proofs stay off the lists.
 export const OUTSIDE_MODULE_RE = /^Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*$/;
 export const MAX_OUTSIDE = 16;
-const PROJECT_RE = /^(?:(?:ResearchSupport|Conjectures|CheckerSuite)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
-const BASE_ROOT_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+const PROJECT_RE = /^(?:(?:ResearchSupport|Conjectures|CheckerSuite)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New|Numerics)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+const BASE_ROOT_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New|Numerics)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 const isOutside = (m) => m === 'Conjectures' || m.startsWith('Conjectures.');
 
 // Where a module's source stands in the base tree. The GRH modules live under the Migrated

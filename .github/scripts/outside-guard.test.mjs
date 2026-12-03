@@ -233,3 +233,28 @@ test('closure: GRH modules are base modules, never outside-written', () => {
   assert.deepEqual(closure(['Main'], { Main: 'import New.Main\n', 'New.Main': 'import Lib.Analytic.DirichletTheta\n', 'Lib.Analytic.DirichletTheta': 'import Mathlib\n' }),
     { outside: [], base: ['Lib.Analytic.DirichletTheta', 'Main', 'New.Main'] });
 });
+
+// The proposed trusted explicit-numerics package (RFC: research/notes, discussion #7470,
+// PR #7469): importable without the gap listing it, resolvable under lean/Numerics, and never
+// outside-written. A segment that does not start with a capital letter stays out.
+import { NUMERICS_MODULE_RE } from './outside-guard.mjs';
+test('the Numerics modules are importable without being listed; a lowercase segment is not', () => {
+  const ok = Buffer.from('import Numerics.Smoke\nimport Numerics.ButheTable1\nimport Numerics.PsiBetheReduction\n' + thm);
+  assert.deepEqual(checkImports(ok, []), ['Numerics.Smoke', 'Numerics.ButheTable1', 'Numerics.PsiBetheReduction']);
+  for (const name of ['Numerics', 'Numerics.x', 'Numerics.psiBethe', 'numerics.Smoke']) {
+    assert.throws(() => checkImports(Buffer.from(`import ${name}\n` + thm), []), /is not allowed/);
+  }
+});
+test('Numerics modules resolve under lean/Numerics', () => {
+  assert.equal(sourcePath('/base', 'Numerics.Smoke'), join('/base', 'lean', 'Numerics', 'Smoke.lean'));
+  assert.equal(NUMERICS_MODULE_RE.test('Numerics.Smoke'), true);
+  assert.equal(NUMERICS_MODULE_RE.test('Numerics.Smoke.Extra'), true);
+  assert.equal(NUMERICS_MODULE_RE.test('Numerics'), false);
+  assert.equal(NUMERICS_MODULE_RE.test('Numerics.x'), false);
+});
+test('closure: Numerics modules are base modules, never outside-written', () => {
+  assert.deepEqual(closure(['Numerics.PsiBetheReduction'], {
+    'Numerics.PsiBetheReduction': 'import Numerics.ButheTable1\n',
+    'Numerics.ButheTable1': 'import Mathlib\n' }),
+    { outside: [], base: ['Numerics.ButheTable1', 'Numerics.PsiBetheReduction'] });
+});

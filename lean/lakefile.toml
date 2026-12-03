@@ -41,6 +41,16 @@ globs = ["Lib.+", "New.+", "Main", "Statements"]
 roots = ["Main", "Statements"]
 moreLeanArgs = ["--tstack=400000"]
 
+# The proposed trusted explicit-numerics package (RFC: research/notes, discussion #7470,
+# PR #7469). Its modules sit in lean/Numerics and are built as modules of this package, so a
+# judged proof may import Numerics.* without listing it in gap.imports and the trusted
+# baseline carries the oleans. Numerics.Smoke validates the chain; the certificate modules
+# are added by the maintainers.
+[[lean_lib]]
+name = "Numerics"
+globs = ["Numerics.+"]
+moreLeanArgs = ["--tstack=400000"]
+
 [lean_lib.leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
