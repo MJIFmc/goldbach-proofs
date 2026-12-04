@@ -6,7 +6,7 @@ from pathlib import Path
 
 MODULE = re.compile(
     r"(?:ResearchSupport|Conjectures)(?:\.[A-Za-z][A-Za-z0-9_]*)+"
-    r"|(?:Lib|New|Numerics)(?:\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements"
+    r"|(?:Lib|New)(?:\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements"
 )
 PROOF_MODULE = re.compile(r"Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*")
 # The completed GRH adaptation is built as modules of the pinned package from this directory

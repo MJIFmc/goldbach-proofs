@@ -456,9 +456,6 @@ _GUARD_IMPORT_LINE = re.compile(r"^import ([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-
 _GUARD_IMPORT_WORD = re.compile(r"(?:^|[^A-Za-z0-9_])import(?:[^A-Za-z0-9_]|$)")
 _GUARD_THEOREM_LINE = re.compile(r"^\s*(?:@\[(?:local )?simp\] )?(?:(?:private|protected) )?theorem ")
 _COMMUNITY_MODULE = re.compile(r"^Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*$")
-# The trusted explicit-numerics package (RFC: research/notes, discussion #7470, PR #7469):
-# same shape as the guard's NUMERICS_MODULE_RE in .github/scripts/outside-guard.mjs.
-_NUMERICS_MODULE = re.compile(r"^Numerics(\.[A-Z][A-Za-z0-9_]*)+$")
 BUNDLE_MAGIC = b"GBDL\x01"
 MAX_PROOF_BYTES = 2 * 1024 * 1024
 
@@ -491,11 +488,8 @@ def local_check_proof(lean_bytes, gap, repo_root):
         if not match:
             break
         mod = match.group(1)
-        # These grh_show_term namespaces are part of the pinned package, like Mathlib; so are
-        # the Numerics modules of the trusted explicit-numerics package (RFC, discussion #7470).
-        base_ok = (mod in {"Mathlib", "Main", "Statements"}
-                   or mod.startswith(("Mathlib.", "Lib.", "New."))
-                   or bool(_NUMERICS_MODULE.fullmatch(mod)))
+        # These grh_show_term namespaces are part of the pinned package, like Mathlib.
+        base_ok = mod in {"Mathlib", "Main", "Statements"} or mod.startswith(("Mathlib.", "Lib.", "New."))
         listed_ok = mod in allowed or (
             "ResearchSupport.GRH" in allowed and mod.startswith("ResearchSupport.GRHSource.")
         )
@@ -507,7 +501,7 @@ def local_check_proof(lean_bytes, gap, repo_root):
         if not (base_ok or listed_ok or community_ok):
             raise SystemExit(
                 f"REFUSED: line {idx + 1}: import {mod} is not allowed "
-                "(use Mathlib, the pinned GRH and Numerics modules, modules permitted by gap.imports, "
+                "(use Mathlib, the pinned GRH modules, modules permitted by gap.imports, "
                 "or verified community modules on main)."
             )
         idx += 1
