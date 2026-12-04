@@ -258,3 +258,30 @@ test('closure: Numerics modules are base modules, never outside-written', () => 
     'Numerics.ButheTable1': 'import Mathlib\n' }),
     { outside: [], base: ['Numerics.ButheTable1', 'Numerics.PsiBetheReduction'] });
 });
+
+// The `imports` and `closure` subcommands, end to end. MODULE_RE is the filter `imports` applies
+// to the judged file's own imports when it writes build-imports.json, and the validator of the
+// listed imports in `closure`. Without Numerics in it, a Numerics module a proof imports never
+// reaches base-imports.txt, so the base step never builds its olean and the locked step cannot
+// make up for it (its build may write only under the judged module and the listed outside ones).
+test('the imports and closure subcommands carry a Numerics module into base-imports.txt', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'goldbach-numerics-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const base = join(dir, 'base');
+  mkdirSync(join(base, 'lean', 'Numerics'), { recursive: true });
+  writeFileSync(join(base, 'lean', 'Numerics', 'Smoke.lean'), 'import Mathlib\n');
+  const proof = join(dir, 'proof.lean');
+  writeFileSync(proof, 'import Mathlib\nimport Numerics.Smoke\n\ntheorem Conjectures.Cuts.TaskX : True := by trivial\n');
+  const listed = join(dir, 'imports.json');
+  writeFileSync(listed, '[]');
+  const build = join(dir, 'build-imports.json');
+  const out = join(dir, 'out');
+  mkdirSync(out);
+  const guard = (...args) => execFileSync(process.execPath, [fileURLToPath(new URL('./outside-guard.mjs', import.meta.url)), ...args]);
+  guard('imports', proof, listed, build);
+  assert.deepEqual(JSON.parse(readFileSync(build, 'utf8')), ['Numerics.Smoke']);
+  guard('closure', base, build, 'lean/Conjectures/Cuts/TaskX.lean', out);
+  const lines = (name) => readFileSync(join(out, name), 'utf8').split('\n').filter(Boolean);
+  assert.deepEqual(lines('base-imports.txt'), ['Numerics.Smoke']);
+  assert.deepEqual(lines('outside-imports.txt'), []);
+});

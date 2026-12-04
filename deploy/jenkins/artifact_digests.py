@@ -112,7 +112,7 @@ def publish_manifest(project, cache, *, reuse_hardlinks=False):
     if not lib.is_dir():
         raise FileNotFoundError(lib)
     paths = [lib / name for name in ("Main.olean", "Statements.olean", "ResearchSupport.olean")]
-    for prefix in ("Lib", "New", "ResearchSupport"):
+    for prefix in ("Lib", "New", "Numerics", "ResearchSupport"):
         paths.extend((lib / prefix).rglob("*.olean"))
     files = {".".join(p.relative_to(lib).with_suffix("").parts): file_identity(p.stat())
              for p in paths if p.is_file()}

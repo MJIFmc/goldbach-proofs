@@ -94,7 +94,57 @@ locked step nor in it
 `[10^11, 10^12]` 叶子，而要自带该区间的证书（或把叶子内容迁入 `lean/Numerics/`）。
 这与 RFC §6「受信包必须是普通源码、按 commit 锁定」一致，但值得在生成证书前明确。
 
-## 5. 未做 / 待维护者决定
+## 5. 完整闸门链（2026-12-05 实测）：10 处，不是 RFC 的 2 处，也不是 7 处
+
+RFC §7 说「最小改动」；#7470 的讨论里 yanshiqwq 实测出 7 处（[评论](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7470#discussioncomment-20122788)）。
+本 PR 在此基础上再实测出 **3 处**，其中第 8 处是**证明核验阶段**的硬拒，import 层全绿也会被拒。
+
+| # | 位置 | 作用 | 本 PR 状态 | 漏改的后果 |
+| --- | --- | --- | --- | --- |
+| 1 | `tools/goldbach.py:494` `base_ok` | CLI 侧 import 白名单 | 已改 | 本地 `claim`/`submit` 直接拒 |
+| 2 | `outside-guard.mjs:103` `checkImports`（`NUMERICS_MODULE_RE`） | 守卫的 import 规则 | 已改 | CI 拒 |
+| 3 | `outside-guard.mjs:176` `PROJECT_RE` | 闭包第一层 | 已改 | CI 拒 |
+| 4 | `outside-guard.mjs:177` `BASE_ROOT_RE` | 闭包第二层 | 已改 | CI 拒 |
+| 5 | `outside-guard.mjs:30` `MODULE_RE` | `imports` 子命令**过滤**被判文件的 import（写 `build-imports.json`）；`closure` 校验 listed；`checkGap` 校验 `gap.imports` | **本次补上** | import 规则通过，但 `Numerics.*` 进不了 `base-imports.txt`，base 步骤不构建它的 olean |
+| 6 | `lean/lakefile.toml` | `[[lean_lib]] name = "Numerics"` | 已改 | `lake build +Numerics.Smoke` unknown target |
+| 7 | `lean/CheckLemma.lean:55` `allowedAxioms` | 内核公理白名单（只许三条） | **不需要** | 本 PR 不引入任何公理（`#print axioms` 已核） |
+| 8 | `deploy/jenkins/verdict_manifest.py:7` `MODULE` | `verify_proof.py:106 check_cache` 校验 `base-imports.txt` **每一行**；`verdict_manifest.py:35` 校验内核输出的 `MODULES`/`DEFS` 列表；另被 `warm_proof_cache.py:38`、`merge_proofs.py:101`、`migrate_replay_cache.py` 使用 | **本次补上** | 编译通过、import 通过，**验证阶段 `Invalid trusted dependency module` / `Invalid verifier MODULES list`** |
+| 9 | `deploy/jenkins/artifact_digests.py:115` | `publish_manifest` 索引受信 base 的 olean（前缀 `Lib`/`New`/`ResearchSupport`） | **本次补上** | 不硬拒，但受信 base 的 manifest 不覆盖 `Numerics` 的 olean |
+| 10 | `deploy/jenkins/event_routes.py:32` `unsupported_lean_path` | 决定含 `.lean` 的 PR 是否路由到 advisory 作业 | **本次补上** | 每个碰 `lean/Numerics/*.lean` 的 PR 都被判「不可路由」→ advisory 作业必然 REFUSED（本 PR 首轮的红叉就是这个） |
+
+第 5 处的实测（未修复的 `4cfdca4d`）：
+
+```
+$ node .github/scripts/outside-guard.mjs imports proof.lean imports.json build-imports.json
+imports allowed: Mathlib Numerics.Smoke
+$ cat build-imports.json
+[]                      # ← Numerics.Smoke 被 MODULE_RE 滤掉
+$ node .github/scripts/outside-guard.mjs closure <base> build-imports.json lean/Conjectures/Cuts/TaskX.lean out
+built before the locked step: (none)
+```
+
+第 8 处的实测：
+
+```
+>>> from verdict_manifest import MODULE
+>>> MODULE.fullmatch("Numerics.Smoke")
+None                    # ← check_cache 会抛 Invalid trusted dependency module
+```
+
+`trusted_source("lean", "Numerics.Smoke")` = `lean/Numerics/Smoke.lean`、
+`merge_proofs.module_repo_path("Numerics.Smoke")` = `lean/Numerics/Smoke.lean`，两处**无需改动**。
+`prepare_proof.check_grh_imports` 是 GRH 的**黑名单**，`Numerics.*` 不在其中，无需改动。
+`warm_proof_cache.py:119`（手动预热 CLI 的参数校验）仍只接受 GRH 或已登记的社区模块，
+它不在提交路径上，本 PR 未改。
+
+新增测试（未修复时必须失败，已实测）：
+
+* `outside-guard.test.mjs`：`imports` + `closure` 两个子命令端到端，读 `base-imports.txt`；
+  未修复时 81/82（挂 1），修复后 82/82。
+* `deploy/jenkins/test_numerics_wiring.py`（新）：`MODULE` / `trusted_source` /
+  `unsupported_lean_path` / `publish_manifest`；未修复时 5 项挂 3 项，修复后 5/5。
+
+## 6. 未做 / 待维护者决定
 
 * 未生成 `Numerics.PsiBethe` / `Numerics.ApPsiBmor` 的证书本体（需 `fused` pair/triple 总量重算
   与 Büthe 行界的形式化，属 RFC §7 第 3 步）。

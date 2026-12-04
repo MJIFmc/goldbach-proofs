@@ -27,6 +27,9 @@ def unsupported_lean_path(path):
         path.startswith("lean/Conjectures/"),
         path.startswith("lean/ResearchSupport/"),
         path.startswith("lean/CheckerSuite/"),
+        # The trusted explicit-numerics package (RFC, discussion #7470) is ordinary source of the
+        # pinned package, reviewed by the maintainers like CheckerSuite, not a community proof.
+        path.startswith("lean/Numerics/"),
         path == "lean/CheckLemma.lean",
     )
     return not any(allowed)

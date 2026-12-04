@@ -27,7 +27,7 @@ export const GRH_MODULE_RE = /^(?:(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Sta
 // A proof may import them without the gap listing them: they are base modules of this
 // repository, compiled in the base step like ResearchSupport.
 export const NUMERICS_MODULE_RE = /^Numerics(\.[A-Z][A-Za-z0-9_]*)+$/;
-export const MODULE_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)+|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+export const MODULE_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)+|(?:Lib|New|Numerics)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 export const MAX_BYTES = 2 * 1024 * 1024;
 const SHA_RE = /^[0-9a-f]{40}$/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(\[bot\])?$/;
